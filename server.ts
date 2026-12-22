@@ -132,7 +132,7 @@ app.get('/api/distance', async (req, res) => {
       unit: 'cm',
       retrievedAt,
       message:
-        'ThingSpeak Read API key is not configured on the server. Add THINGSPEAK_READ_API_KEY in Settings -> Secrets to enable live cloud retrieval.',
+        'ThingSpeak Read API key is not configured on the server. Add THINGSPEAK_READ_API_KEY in Vercel Project Settings -> Environment Variables (or AI Studio Settings -> Secrets) and redeploy.',
     });
     return;
   }

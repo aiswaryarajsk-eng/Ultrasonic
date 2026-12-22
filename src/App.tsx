@@ -105,16 +105,33 @@ export default function App() {
     isFetchingRef.current = true;
     setIsLoading(true);
 
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 12000);
+
     try {
       const response = await fetch('/api/distance?results=20', {
         method: 'GET',
         headers: { Accept: 'application/json' },
         cache: 'no-store',
+        signal: controller.signal,
       });
 
-      const payload = (await response.json()) as DistanceApiResponse;
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        setCloudStatus('CONNECTION ERROR');
+        setDataStatus('WAITING FOR DATA');
+        setIsConfigRequired(false);
+        setErrorMessage(
+          response.status === 404
+            ? 'The /api/distance endpoint was not found (HTTP 404). Make sure the api/ serverless functions and vercel.json are deployed and redeploy your project.'
+            : 'The /api/distance endpoint returned an HTML page instead of JSON. Ensure Vercel deploys the api/ serverless functions alongside dist/.'
+        );
+        return;
+      }
 
-      if (payload.ok) {
+      const payload = (await response.json()) as Partial<DistanceApiResponse>;
+
+      if (payload && payload.ok === true && payload.channel && Array.isArray(payload.readings)) {
         setChannel(payload.channel);
         setChannelId(String(payload.channel.id));
         setKeyConfigured(true);
@@ -124,22 +141,37 @@ export default function App() {
         setDataStatus(
           payload.status === 'DATA_AVAILABLE' ? 'DATA AVAILABLE' : 'WAITING FOR DATA'
         );
-        setLastApiRetrieval(payload.retrievedAt);
-        setReadings((prev) => mergeReadings(prev, payload.readings, 20));
+        setLastApiRetrieval(payload.retrievedAt ?? new Date().toISOString());
+        setReadings((prev) => mergeReadings(prev, payload.readings ?? [], 20));
       } else {
-        setChannelId(payload.channelId || '3626930');
-        setKeyConfigured(payload.configured);
-        setIsConfigRequired(payload.status === 'CONFIG_REQUIRED');
+        const errPayload = payload as {
+          channelId?: string;
+          configured?: boolean;
+          status?: string;
+          message?: string;
+        };
+        setChannelId(errPayload?.channelId || '3626930');
+        setKeyConfigured(Boolean(errPayload?.configured));
+        setIsConfigRequired(errPayload?.status === 'CONFIG_REQUIRED');
         setCloudStatus('CONNECTION ERROR');
         setDataStatus('WAITING FOR DATA');
-        setErrorMessage(payload.message);
+        setErrorMessage(
+          errPayload?.message ||
+            `Backend API returned an error (HTTP ${response.status}). Check THINGSPEAK_READ_API_KEY and redeploy.`
+        );
       }
-    } catch {
+    } catch (err) {
+      const isTimeout = err instanceof Error && err.name === 'AbortError';
       setCloudStatus('CONNECTION ERROR');
+      setDataStatus('WAITING FOR DATA');
+      setIsConfigRequired(false);
       setErrorMessage(
-        'Unable to reach the monitoring backend server. Verify the server is running and try again.'
+        isTimeout
+          ? 'Request to /api/distance timed out. Retrying automatically.'
+          : 'Unable to reach the /api/distance backend endpoint. Verify the server or Vercel serverless function is deployed and running.'
       );
     } finally {
+      window.clearTimeout(timeoutId);
       setIsLoading(false);
       setHasLoadedOnce(true);
       setCountdown(REFRESH_INTERVAL_SECONDS);
@@ -367,8 +399,10 @@ export default function App() {
                 </p>
                 {isConfigRequired && (
                   <p className="mt-1.5 font-mono text-[11px] text-[#A0A0A0]">
-                    Open Settings → Secrets, add <span className="text-white">THINGSPEAK_READ_API_KEY</span>{' '}
-                    with your channel Read API key, then click Refresh Now. No sample or mock data is displayed.
+                    On Vercel: open Project Settings → Environment Variables. On AI Studio: open
+                    Settings → Secrets. Add <span className="text-white">THINGSPEAK_READ_API_KEY</span>{' '}
+                    (and optional <span className="text-white">THINGSPEAK_CHANNEL_ID</span>), redeploy,
+                    then click Refresh Now. No sample or mock data is displayed.
                   </p>
                 )}
               </div>
