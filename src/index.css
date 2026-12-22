@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@theme {
+  --color-obsidian: #080808;
+  --color-card: #151515;
+  --color-surface: #202020;
+  --color-crimson: #ff2020;
+  --color-crimson-dark: #990000;
+  --color-ink: #ffffff;
+  --color-ink-muted: #a0a0a0;
+  --color-hairline: #333333;
+
+  --font-display: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  background-color: #080808;
+  color: #ffffff;
+}
+
+html,
+body {
+  background-color: #080808;
+  color: #ffffff;
+  font-family: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+/* Subtle industrial grid backdrop for depth */
+.industrial-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Red neon glow accents strictly for primary gauge, radar target, and active highlights */
+.glow-red-ring {
+  box-shadow:
+    0 0 0 1px rgba(255, 32, 32, 0.65),
+    0 0 28px rgba(255, 32, 32, 0.22),
+    inset 0 0 36px rgba(153, 0, 0, 0.28);
+}
+
+.glow-red-text {
+  text-shadow:
+    0 0 18px rgba(255, 32, 32, 0.55),
+    0 0 42px rgba(255, 32, 32, 0.22);
+}
+
+.glow-red-button {
+  box-shadow: 0 0 16px rgba(255, 32, 32, 0.28);
+}
+
+.glow-red-button:hover {
+  box-shadow: 0 0 24px rgba(255, 32, 32, 0.45);
+}
+
+/* Ultrasonic concentric wave rings (compositor-only transform & opacity) */
+@keyframes sonarWave {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.62;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.animate-sonar-1 {
+  animation: sonarWave 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.animate-sonar-2 {
+  animation: sonarWave 3.2s cubic-bezier(0.16, 1, 0.3, 1) 1.06s infinite;
+}
+
+.animate-sonar-3 {
+  animation: sonarWave 3.2s cubic-bezier(0.16, 1, 0.3, 1) 2.13s infinite;
+}
+
+/* Rotating radar beam */
+@keyframes radarSweep {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-radar-sweep {
+  animation: radarSweep 4.5s linear infinite;
+}
+
+/* Subtle radar target blip */
+@keyframes targetPing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+.animate-target-ping {
+  animation: targetPing 2.2s ease-out infinite;
+}
+
+/* Refined dark scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #080808;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c2c2c;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #444444;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sonar-1,
+  .animate-sonar-2,
+  .animate-sonar-3,
+  .animate-radar-sweep,
+  .animate-target-ping,
+  .animate-spin {
+    animation: none !important;
+  }
+}
